@@ -3,9 +3,18 @@
  * These are local UI mappings only. No network message names, fields, or
  * protocol details are defined here.
  */
+export interface KeyBinding {
+  /** KeyboardEvent.code, e.g. KeyQ or ControlLeft. */
+  code: string;
+  /** KeyboardEvent.key, e.g. q or Control. */
+  key: string;
+}
+
 export interface ControlMapping {
   action: string;
   description: string;
+  /** Local keyboard binding for controls that emit a local key press/release. */
+  key?: KeyBinding;
 }
 
 export const CONTROL_MAPPINGS = {
@@ -16,6 +25,16 @@ export const CONTROL_MAPPINGS = {
   'btn:y': { action: 'inventory', description: 'Inventory' },
   'btn:a': { action: 'jump', description: 'Jump' },
   'btn:b': { action: 'sneak', description: 'Sneak' },
+  'btn:drop': {
+    action: 'dropItem',
+    description: 'Drop item (Q)',
+    key: { code: 'KeyQ', key: 'q' },
+  },
+  'btn:sprint': {
+    action: 'sprint',
+    description: 'Sprint (hold Left Ctrl)',
+    key: { code: 'ControlLeft', key: 'Control' },
+  },
   'dpad:up': { action: 'hotbarNavigate', description: 'Hotbar navigation up' },
   'dpad:down': { action: 'hotbarNavigate', description: 'Hotbar navigation down' },
   'dpad:left': { action: 'hotbarNavigate', description: 'Hotbar navigation left' },
@@ -33,6 +52,21 @@ export const CONTROL_MAPPINGS = {
 
 export type ControlId = keyof typeof CONTROL_MAPPINGS;
 
+export interface MappedKeyBinding extends KeyBinding {
+  controlId: ControlId;
+}
+
 export function getControlMapping(controlId: ControlId): ControlMapping {
   return CONTROL_MAPPINGS[controlId];
 }
+
+export function getControlKeyBinding(controlId: ControlId): KeyBinding | undefined {
+  return (CONTROL_MAPPINGS[controlId] as ControlMapping).key;
+}
+
+export const KEY_BINDINGS: readonly MappedKeyBinding[] = (
+  Object.keys(CONTROL_MAPPINGS) as ControlId[]
+).flatMap((controlId): MappedKeyBinding[] => {
+  const key = getControlKeyBinding(controlId);
+  return key ? [{ controlId, code: key.code, key: key.key }] : [];
+});

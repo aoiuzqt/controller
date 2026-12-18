@@ -11,6 +11,7 @@ export interface GamepadButtonsOptions {
 export interface GamepadButtonsView {
   shoulders: HTMLElement;
   faceCluster: HTMLElement;
+  actionStack: HTMLElement;
   systemRow: HTMLElement;
   destroy: () => void;
 }
@@ -42,6 +43,17 @@ const FACE_BUTTONS: FaceDefinition[] = [
   { id: 'btn:y', letter: 'Y', position: 'left' },
   { id: 'btn:a', letter: 'A', position: 'right' },
   { id: 'btn:b', letter: 'B', position: 'bottom' },
+];
+
+interface ActionDefinition {
+  id: ControlId;
+  label: string;
+}
+
+// Dedicated right-thumb actions kept clear of the sticks and center POV area.
+const ACTION_BUTTONS: ActionDefinition[] = [
+  { id: 'btn:drop', label: 'Drop' },
+  { id: 'btn:sprint', label: 'Sprint' },
 ];
 
 const SHOULDER_BUTTONS: Record<'left' | 'right', ShoulderDefinition[]> = {
@@ -102,6 +114,24 @@ export function createGamepadButtons(options: GamepadButtonsOptions = {}): Gamep
     faceCluster.append(button);
   }
 
+  // --- Dedicated Drop / Sprint actions ------------------------------------
+  const actionStack = document.createElement('div');
+  actionStack.className = 'action-stack';
+  actionStack.setAttribute('role', 'group');
+  actionStack.setAttribute('aria-label', 'Item and movement actions');
+
+  for (const def of ACTION_BUTTONS) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'action-btn';
+    button.dataset.control = def.id;
+    button.textContent = def.label;
+    button.setAttribute('aria-label', `${def.label} — ${getControlMapping(def.id).description}`);
+    button.setAttribute('aria-pressed', 'false');
+    cleanups.push(bindHoldControl(button, def.id));
+    actionStack.append(button);
+  }
+
   // --- Bottom system row ---------------------------------------------------
   const systemRow = document.createElement('div');
   systemRow.className = 'system-row';
@@ -137,6 +167,7 @@ export function createGamepadButtons(options: GamepadButtonsOptions = {}): Gamep
   return {
     shoulders,
     faceCluster,
+    actionStack,
     systemRow,
     destroy: () => {
       for (const cleanup of cleanups) cleanup();
